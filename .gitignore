@@ -1,0 +1,29 @@
+build/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+
+# Local configuration, editor state and build products
+.codex/
+.env
+.env.*
+*.xcuserdatad
+*.xcarchive
+*.dSYM
+DerivedData/
+settings.json
+parking.json
+*.zip
+*.dmg
+*.pkg
+*.log
+
+# Local signing credentials
+*.key
+*.pem
+*.p12
+*.p8
+*.cer
+*.provisionprofile
+*.mobileprovision
+*.keychain*

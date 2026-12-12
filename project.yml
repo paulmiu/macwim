@@ -1,0 +1,40 @@
+name: macWim
+options:
+  deploymentTarget:
+    macOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_DEBUG_DYLIB: NO
+targets:
+  macWim:
+    type: application
+    platform: macOS
+    sources:
+      - Sources
+      - path: Vendor/ISS
+      - path: Resources
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.paulmiu.macwim
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Sources/App/Info.plist
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/App/ISS-Bridging.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Vendor/ISS/include"
+    dependencies:
+      - sdk: ApplicationServices.framework
+      - sdk: Carbon.framework
+      - sdk: ServiceManagement.framework
+schemes:
+  macWim:
+    build:
+      targets:
+        macWim: all
+    run:
+      config: Debug
