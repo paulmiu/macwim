@@ -19,6 +19,7 @@ final class MacWimState {
   private let hotkeys = GlobalHotkeys()
   private let spaces: Spaces
   private let windows: Windows
+  @ObservationIgnored private var permissionCheck: Task<Void, Never>?
   private var keyMonitor: Any?
   private var activation: NotificationCenter.ObservationToken?
   private let log = Logger(subsystem: "io.github.paulmiu.macwim", category: "Lifecycle")
@@ -60,19 +61,45 @@ final class MacWimState {
   func refreshPermission() {
     permissionGranted = Accessibility.trusted
     loginEnabled = SMAppService.mainApp.status == .enabled
-    guard permissionGranted, settings.enabled, !running else { return }
-    configureHotkeys()
+    if permissionGranted {
+      permissionCheck?.cancel()
+      permissionCheck = nil
+    }
+    if running != (permissionGranted && settings.enabled) { configureHotkeys() }
   }
 
-  func requestPermission() { Accessibility.request() }
-
-  func setEnabled(_ enabled: Bool) {
-    if enabled && !Accessibility.trusted {
-      Accessibility.request()
-      message = "Approve macWim in System Settings, then enable the controls."
+  func requestPermission() {
+    refreshPermission()
+    guard !permissionGranted else { return }
+    guard Accessibility.openPrivacySettings() else {
+      message = "Open System Settings → Privacy & Security. " + Self.permissionInstructions
       return
     }
+    // A menu bar app may never become active again after the user approves access.
+    permissionCheck?.cancel()
+    permissionCheck = Task { [weak self] in
+      for _ in 0..<120 {
+        do { try await Task.sleep(for: .seconds(1)) } catch { return }
+        guard !Task.isCancelled, let self else { return }
+        if Accessibility.trusted {
+          self.refreshPermission()
+          return
+        }
+      }
+    }
+  }
+
+  static var permissionInstructions: String {
+    if #available(macOS 27.3, *) {
+      return "In System & App Protection Override, click +, select macWim, then approve access to the apps you want to control."
+    }
+    return "Allow macWim in Accessibility or Device Control and Data Access. If it’s missing, click + and select macWim."
+  }
+
+  func setEnabled(_ enabled: Bool) {
+    if enabled { refreshPermission() }
     update { $0.enabled = enabled }
+    if enabled && !permissionGranted { requestPermission() }
   }
 
   func setLogin(_ enabled: Bool) {
@@ -197,6 +224,7 @@ final class MacWimState {
   func screenConfigurationChanged() { spaces.screenConfigurationChanged() }
 
   func shutDown() {
+    permissionCheck?.cancel()
     if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
     activation = nil
     hotkeys.tearDown()

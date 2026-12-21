@@ -25,7 +25,7 @@ final class MacWimDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     state.onMenuBarChange = { [weak self] visible in self?.showStatusItem(visible) }
     showStatusItem(state.settings.showsMenuBar)
     state.start()
-    if !state.settings.enabled { showSettings() }
+    if !state.settings.enabled || !state.permissionGranted { showSettings() }
   }
 
   func applicationDidBecomeActive(_ notification: Notification) { state.refreshPermission() }

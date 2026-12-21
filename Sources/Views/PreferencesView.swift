@@ -35,8 +35,14 @@ struct PreferencesView: View {
           isOn: Binding(
             get: { state.running }, set: { state.setEnabled($0) }))
         if !state.permissionGranted {
-          LabeledContent("Accessibility") {
-            Button("Grant Access…") { state.requestPermission() }
+          LabeledContent {
+            Button("Open System Settings…") { state.requestPermission() }
+          } label: {
+            Text("Window control access")
+            Text(MacWimState.permissionInstructions)
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
           }
         }
         Picker(

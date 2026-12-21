@@ -9,6 +9,15 @@ enum Accessibility {
     _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
   }
 
+  @MainActor
+  static func openPrivacySettings() -> Bool {
+    // Register the request so macWim appears in the Add menu even when macOS omits the alert.
+    request()
+    guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+    else { return false }
+    return NSWorkspace.shared.open(url)
+  }
+
   static func app(_ pid: pid_t) -> AXUIElement {
     let element = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(element, 0.2)
