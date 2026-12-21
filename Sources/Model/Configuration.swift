@@ -176,10 +176,15 @@ struct WindowAccess: Equatable {
   static let unchecked = WindowAccess(targets: [], trusted: false) { _ in false }
   let granted: Bool
   let missing: Set<String>
+  let allApplications: Bool?
 
-  init(targets: Set<String>, trusted: Bool, allows: (String) -> Bool) {
-    missing = targets.filter { !allows($0) }
-    granted = trusted || missing.count < targets.count
+  init(
+    targets: Set<String>, trusted: Bool, allApplications: Bool? = nil,
+    allows: (String) -> Bool
+  ) {
+    self.allApplications = allApplications
+    missing = allApplications == true ? [] : targets.filter { !allows($0) }
+    granted = allApplications == true || trusted || missing.count < targets.count
   }
 
   var needsSetup: Bool { !granted || !missing.isEmpty }

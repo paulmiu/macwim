@@ -172,8 +172,18 @@ enum ModelTests {
     precondition(!none.granted && none.needsSetup && none.missing == targets)
     let some = WindowAccess(targets: targets, trusted: true) { $0 == "com.apple.finder" }
     precondition(some.granted && some.needsSetup && some.missing == ["com.example.automatic"])
-    let all = WindowAccess(targets: targets, trusted: true) { _ in true }
-    precondition(all.granted && !all.needsSetup)
+    let all = WindowAccess(targets: targets, trusted: true, allApplications: false) { _ in true }
+    precondition(all.granted && !all.needsSetup && all.allApplications == false)
+    let broader = targets.union(["com.example.future"])
+    let scoped = WindowAccess(targets: broader, trusted: true, allApplications: false) {
+      targets.contains($0)
+    }
+    precondition(scoped.needsSetup && scoped.missing == ["com.example.future"])
+    let full = WindowAccess(targets: broader, trusted: true, allApplications: true) { _ in
+      preconditionFailure("An all-apps grant covers new targets.")
+    }
+    precondition(full.granted && full.allApplications == true && !full.needsSetup)
+    precondition(none.allApplications == nil)
     let empty = WindowAccess(targets: [], trusted: false) { _ in true }
     precondition(!empty.granted && empty.needsSetup)
   }

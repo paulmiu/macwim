@@ -4,27 +4,41 @@ import AppKit
 enum Accessibility {
   static var trusted: Bool { AXIsProcessTrusted() }
 
+  enum Request {
+    case allApplications
+    case selected(Set<String>)
+  }
+
   static func windowAccess(for targets: Set<String>) -> WindowAccess {
     let generalTrust = trusted
-    return WindowAccess(targets: targets, trusted: generalTrust) { bundle in
-      guard let key = MacWimAccessTargetKey() else { return generalTrust }
-      return AXIsProcessTrustedWithOptions([key as String: bundle] as CFDictionary)
+    guard let key = MacWimAccessTargetKey(), let all = MacWimAllApplicationsTarget() else {
+      return WindowAccess(targets: targets, trusted: generalTrust) { _ in generalTrust }
+    }
+    let unrestricted = AXIsProcessTrustedWithOptions([key as String: all] as CFDictionary)
+    return WindowAccess(targets: targets, trusted: generalTrust, allApplications: unrestricted) {
+      AXIsProcessTrustedWithOptions([key as String: $0] as CFDictionary)
     }
   }
 
-  static func request(for targets: Set<String>) -> Bool {
+  static func request(_ scope: Request) -> Bool {
     let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
     var options: [String: Any] = [prompt: true]
-    if let key = MacWimAccessTargetKey(), !targets.isEmpty {
-      options[key as String] = targets.sorted()
+    if let key = MacWimAccessTargetKey() {
+      switch scope {
+      case .allApplications:
+        options[key as String] = MacWimAllApplicationsTarget()
+      case .selected(let targets):
+        guard !targets.isEmpty else { return false }
+        options[key as String] = targets.sorted()
+      }
     }
     return AXIsProcessTrustedWithOptions(options as CFDictionary)
   }
 
   @MainActor
-  static func openPrivacySettings(for targets: Set<String>) -> Bool {
+  static func openPrivacySettings(for scope: Request) -> Bool {
     // Register the request so macWim appears in the Add menu even when macOS omits the alert.
-    _ = request(for: targets)
+    _ = request(scope)
     guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     else { return false }
     return NSWorkspace.shared.open(url)

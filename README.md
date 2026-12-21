@@ -23,7 +23,11 @@ Clone this repository or download its source archive. Run these commands in the 
 open build/local
 ```
 
-Expand the ZIP and move **macWim.app** to Applications. Open it and choose **General → Grant Access…** to [set up window control](docs/guide.md#set-up-window-control). On macOS 27.3, use **+** to add macWim, then **Choose Apps → +** to add the apps you want it to control before clicking **Done**. Back in General, check that **Enable app and Space shortcuts** is on. Building locally uses an ad hoc signature. macOS may ask for access again after rebuilding.
+Expand the ZIP and move **macWim.app** to Applications. Open **General → Grant Access…** to [set up window control](docs/guide.md#set-up-window-control).
+
+On macOS 27.3 or later, choose **+ → macWim.app → Override System Protections** for all current and future apps. Review the warnings before approving. This gives macWim control of your Mac, including access to personal data and keystrokes. For narrower access, use **Choose Apps**. Back in General, turn on **Enable app and Space shortcuts**.
+
+Building locally uses an ad hoc signature. macOS may ask for access again after rebuilding.
 
 ### Homebrew
 

@@ -74,23 +74,19 @@ final class MacWimState {
 
   private func updateAccess() {
     access = Accessibility.windowAccess(for: settings.windowControlTargets)
-    if !access.needsSetup {
-      permissionCheck?.cancel()
-      permissionCheck = nil
-    }
   }
 
-  func requestPermission() {
+  func requestPermission(for scope: Accessibility.Request) {
     refreshPermission()
-    guard access.needsSetup else { return }
-    guard Accessibility.openPrivacySettings(for: access.missing) else {
+    guard access.allApplications != true else { return }
+    guard Accessibility.openPrivacySettings(for: scope) else {
       message = "Open System Settings → Privacy & Security → " + Self.permissionPane + "."
       return
     }
-    watchPermission()
+    watchPermission(for: scope)
   }
 
-  private func watchPermission() {
+  private func watchPermission(for scope: Accessibility.Request) {
     // A menu bar app may never become active again after the user approves access.
     permissionCheck?.cancel()
     permissionCheck = Task { [weak self] in
@@ -100,7 +96,12 @@ final class MacWimState {
         let previous = access.granted
         updateAccess()
         if previous != access.granted { configureHotkeys() }
-        if !access.needsSetup { return }
+        switch scope {
+        case .allApplications:
+          if access.allApplications ?? access.granted { return }
+        case .selected(let targets):
+          if access.granted && targets.isDisjoint(with: access.missing) { return }
+        }
       }
     }
   }
@@ -113,7 +114,9 @@ final class MacWimState {
   func setEnabled(_ enabled: Bool) {
     if enabled { refreshPermission() }
     update { $0.enabled = enabled }
-    if enabled && !access.granted { requestPermission() }
+    if #unavailable(macOS 27.3), enabled && !access.granted {
+      requestPermission(for: .allApplications)
+    }
   }
 
   func setLogin(_ enabled: Bool) {
@@ -296,10 +299,11 @@ final class MacWimState {
     {
       let bundleID = String(bundle)
       // Check again at use time so temporary grants and Ask First work independently.
-      guard Accessibility.request(for: [bundleID]) else {
+      let scope = Accessibility.Request.selected([bundleID])
+      guard Accessibility.request(scope) else {
         refreshPermission()
         if access.needsSetup {
-          watchPermission()
+          watchPermission(for: scope)
           onAccessNeeded?()
         }
         return
