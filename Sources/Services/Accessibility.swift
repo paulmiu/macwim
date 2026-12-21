@@ -4,15 +4,27 @@ import AppKit
 enum Accessibility {
   static var trusted: Bool { AXIsProcessTrusted() }
 
-  static func request() {
-    let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-    _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+  static func windowAccess(for targets: Set<String>) -> WindowAccess {
+    let generalTrust = trusted
+    return WindowAccess(targets: targets, trusted: generalTrust) { bundle in
+      guard let key = MacWimAccessTargetKey() else { return generalTrust }
+      return AXIsProcessTrustedWithOptions([key as String: bundle] as CFDictionary)
+    }
+  }
+
+  static func request(for targets: Set<String>) -> Bool {
+    let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+    var options: [String: Any] = [prompt: true]
+    if let key = MacWimAccessTargetKey(), !targets.isEmpty {
+      options[key as String] = targets.sorted()
+    }
+    return AXIsProcessTrustedWithOptions(options as CFDictionary)
   }
 
   @MainActor
-  static func openPrivacySettings() -> Bool {
+  static func openPrivacySettings(for targets: Set<String>) -> Bool {
     // Register the request so macWim appears in the Add menu even when macOS omits the alert.
-    request()
+    _ = request(for: targets)
     guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     else { return false }
     return NSWorkspace.shared.open(url)

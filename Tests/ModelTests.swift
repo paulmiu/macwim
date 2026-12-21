@@ -18,6 +18,7 @@ enum ModelTests {
       "instantSpaceSwipes": true,
     ])
     precondition(migrated.shortcutCount == 2)
+    testWindowAccess(migrated)
     precondition(migrated.applications["com.apple.finder"]?.toggle == true)
     precondition(migrated.applications["com.apple.finder"]?.move == true)
     precondition(migrated.applications["com.apple.finder"]?.placement == nil)
@@ -119,7 +120,7 @@ enum ModelTests {
     history.record(pid: 90, id: 1)
     let local = away + [location(0, left, 77, current: true)]
     precondition(history.preferred(in: local, target: left.id)?.space == 77)
-    print("Settings, terminal shortcuts, shortcut overrides, placement, accessory stacking and Auto-switch passed.")
+    print("Window access, settings, terminal shortcuts, shortcut overrides, placement, accessory stacking and Auto-switch passed.")
   }
 
   private static func testTerminalExceptions(_ existing: Configuration) throws {
@@ -160,5 +161,20 @@ enum ModelTests {
     precondition(restored.terminalExceptions.chords(for: terminal) == custom)
     restored.terminalExceptions.selected.removeAll()
     precondition(restored.terminalExceptions.chords(for: terminal).isEmpty)
+  }
+
+  static func testWindowAccess(_ configuration: Configuration) {
+    var config = configuration
+    config.applications["com.example.inactive"] = ApplicationRule(toggle: true)
+    let targets = config.windowControlTargets
+    precondition(targets == ["com.apple.finder", "com.example.automatic"])
+    let none = WindowAccess(targets: targets, trusted: false) { _ in false }
+    precondition(!none.granted && none.needsSetup && none.missing == targets)
+    let some = WindowAccess(targets: targets, trusted: true) { $0 == "com.apple.finder" }
+    precondition(some.granted && some.needsSetup && some.missing == ["com.example.automatic"])
+    let all = WindowAccess(targets: targets, trusted: true) { _ in true }
+    precondition(all.granted && !all.needsSetup)
+    let empty = WindowAccess(targets: [], trusted: false) { _ in true }
+    precondition(!empty.granted && empty.needsSetup)
   }
 }

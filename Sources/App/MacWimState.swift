@@ -7,12 +7,20 @@ import ServiceManagement
 @Observable
 final class MacWimState {
   private(set) var settings: Configuration
-  private(set) var permissionGranted = false
+  private(set) var access = WindowAccess.unchecked
+  enum PreferencesTab { case general, applications, spaces }
+  var preferencesTab = PreferencesTab.general
+  var missingAppNames: [String] {
+    access.missing.map { displayName("app:" + $0) }.sorted {
+      $0.localizedStandardCompare($1) == .orderedAscending
+    }
+  }
   private(set) var running = false
   private(set) var loginEnabled = false
   private(set) var recording: String?
   private(set) var unavailablePointerShortcuts: [String] = []
   var message: String?
+  @ObservationIgnored var onAccessNeeded: (() -> Void)?
   @ObservationIgnored var onMenuBarChange: ((Bool) -> Void)?
 
   private let storage: Storage
@@ -59,47 +67,53 @@ final class MacWimState {
   }
 
   func refreshPermission() {
-    permissionGranted = Accessibility.trusted
+    updateAccess()
     loginEnabled = SMAppService.mainApp.status == .enabled
-    if permissionGranted {
+    if running != (access.granted && settings.enabled) { configureHotkeys() }
+  }
+
+  private func updateAccess() {
+    access = Accessibility.windowAccess(for: settings.windowControlTargets)
+    if !access.needsSetup {
       permissionCheck?.cancel()
       permissionCheck = nil
     }
-    if running != (permissionGranted && settings.enabled) { configureHotkeys() }
   }
 
   func requestPermission() {
     refreshPermission()
-    guard !permissionGranted else { return }
-    guard Accessibility.openPrivacySettings() else {
-      message = "Open System Settings → Privacy & Security. " + Self.permissionInstructions
+    guard access.needsSetup else { return }
+    guard Accessibility.openPrivacySettings(for: access.missing) else {
+      message = "Open System Settings → Privacy & Security → " + Self.permissionPane + "."
       return
     }
+    watchPermission()
+  }
+
+  private func watchPermission() {
     // A menu bar app may never become active again after the user approves access.
     permissionCheck?.cancel()
     permissionCheck = Task { [weak self] in
       for _ in 0..<120 {
         do { try await Task.sleep(for: .seconds(1)) } catch { return }
         guard !Task.isCancelled, let self else { return }
-        if Accessibility.trusted {
-          self.refreshPermission()
-          return
-        }
+        let previous = access.granted
+        updateAccess()
+        if previous != access.granted { configureHotkeys() }
+        if !access.needsSetup { return }
       }
     }
   }
 
-  static var permissionInstructions: String {
-    if #available(macOS 27.3, *) {
-      return "In System & App Protection Override, choose + → macWim.app and approve access."
-    }
-    return "Allow macWim in Accessibility or Device Control and Data Access. If it’s missing, click + and select macWim."
+  static var permissionPane: String {
+    if #available(macOS 27.3, *) { return "System & App Protection Override" }
+    return "Accessibility or Device Control and Data Access"
   }
 
   func setEnabled(_ enabled: Bool) {
     if enabled { refreshPermission() }
     update { $0.enabled = enabled }
-    if enabled && !permissionGranted { requestPermission() }
+    if enabled && !access.granted { requestPermission() }
   }
 
   func setLogin(_ enabled: Bool) {
@@ -124,12 +138,15 @@ final class MacWimState {
     let previous = settings
     settings = current
     if previous.showsMenuBar != current.showsMenuBar { onMenuBarChange?(current.showsMenuBar) }
+    let previousGrant = access.granted
+    if previous.windowControlTargets != current.windowControlTargets { updateAccess() }
     if previous.applications != current.applications {
       windows.cancelFinderAutoHideCheck()
       if running { windows.trackFocus(NSWorkspace.shared.frontmostApplication, rules: current.applications) }
     }
     let shortcutsChanged = bindings(previous) != bindings(current)
-    if shortcutsChanged || previous.pointerModifier != current.pointerModifier
+    if shortcutsChanged || previousGrant != access.granted
+      || previous.pointerModifier != current.pointerModifier
       || previous.enabled != current.enabled
       || previous.instantSwipes != current.instantSwipes
     {
@@ -234,7 +251,7 @@ final class MacWimState {
 
   private func configureHotkeys() {
     unavailablePointerShortcuts = []
-    guard permissionGranted, settings.enabled, recording == nil else {
+    guard access.granted, settings.enabled, recording == nil else {
       hotkeys.clear()
       spaces.stop()
       if running { windows.stop() }
@@ -278,6 +295,15 @@ final class MacWimState {
       let bundle = id.split(separator: ":", maxSplits: 1).last
     {
       let bundleID = String(bundle)
+      // Check again at use time so temporary grants and Ask First work independently.
+      guard Accessibility.request(for: [bundleID]) else {
+        refreshPermission()
+        if access.needsSetup {
+          watchPermission()
+          onAccessNeeded?()
+        }
+        return
+      }
       windows.shortcut(
         bundleID, rule: appRule(bundleID),
         target: pointerOverride ? .mousePointer : settings.displayTarget,

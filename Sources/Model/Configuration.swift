@@ -116,6 +116,12 @@ struct Configuration: Codable, Equatable {
 
   var shortcutCount: Int { applications.values.filter { $0.shortcut != nil }.count + spaces.count }
 
+  var windowControlTargets: Set<String> {
+    Set(applications.compactMap { id, rule in
+      rule.shortcut != nil || rule.autoHide ? id : nil
+    })
+  }
+
   var pointerShortcuts: [String: Chord] {
     guard let pointerModifier else { return [:] }
     let assigned = Set(spaces.values).union(applications.values.compactMap(\.shortcut))
@@ -164,4 +170,17 @@ enum TinycastImport {
     guard let source = value as? String else { return nil }
     return (try? JSONDecoder().decode(Binding.self, from: Data(source.utf8)))?.combo?._0
   }
+}
+
+struct WindowAccess: Equatable {
+  static let unchecked = WindowAccess(targets: [], trusted: false) { _ in false }
+  let granted: Bool
+  let missing: Set<String>
+
+  init(targets: Set<String>, trusted: Bool, allows: (String) -> Bool) {
+    missing = targets.filter { !allows($0) }
+    granted = trusted || missing.count < targets.count
+  }
+
+  var needsSetup: Bool { !granted || !missing.isEmpty }
 }

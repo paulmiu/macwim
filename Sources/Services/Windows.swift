@@ -85,10 +85,6 @@ final class Windows {
     visiting = nil
     spaces.reconcileJump()
     if bundle == Self.finderBundleID { cancelFinderAutoHideCheck() }
-    guard Accessibility.trusted else {
-      Accessibility.request()
-      return
-    }
     let displays = WindowIndex.displays()
     guard let screen = preferredScreen(target, displays: displays) else { return }
     let list = WindowIndex.stack()

@@ -5,14 +5,14 @@ struct PreferencesView: View {
   @Bindable var state: MacWimState
 
   var body: some View {
-    TabView {
-      Tab("General", systemImage: "gearshape") {
+    TabView(selection: $state.preferencesTab) {
+      Tab("General", systemImage: "gearshape", value: MacWimState.PreferencesTab.general) {
         general
       }
-      Tab("Applications", systemImage: "macwindow") {
+      Tab("Applications", systemImage: "macwindow", value: MacWimState.PreferencesTab.applications) {
         ApplicationsView(state: state)
       }
-      Tab("Spaces", systemImage: "rectangle.split.3x1") {
+      Tab("Spaces", systemImage: "rectangle.split.3x1", value: MacWimState.PreferencesTab.spaces) {
         spaces
       }
     }
@@ -30,22 +30,13 @@ struct PreferencesView: View {
   private var general: some View {
     Form {
       Section("Controls") {
+        if state.access.needsSetup {
+          WindowAccessGuide(state: state)
+        }
         Toggle(
           "Enable app and Space shortcuts",
           isOn: Binding(
             get: { state.running }, set: { state.setEnabled($0) }))
-        if !state.permissionGranted {
-          LabeledContent {
-            Button("Grant Access…") { state.requestPermission() }
-              .help("Open the window control permission pane in System Settings.")
-          } label: {
-            Text("Window control access")
-            Text(MacWimState.permissionInstructions)
-              .font(.caption)
-              .foregroundStyle(.secondary)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-        }
         Picker(
           "Target display for app shortcuts",
           selection: Binding(
@@ -198,5 +189,67 @@ struct ShortcutButton: View {
     }
     .font(.system(.body, design: .monospaced))
     .help("Press Delete to clear the shortcut or Escape to cancel recording.")
+  }
+}
+
+private struct WindowAccessGuide: View {
+  let state: MacWimState
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Label(state.access.granted ? "Some apps still need access" : "Set up window control",
+          systemImage: "macwindow")
+          .font(.headline)
+        Spacer()
+        Button("Check Again") { state.refreshPermission() }
+        Button("Grant Access…") { state.requestPermission() }
+          .buttonStyle(.borderedProminent)
+          .help("Open \(MacWimState.permissionPane) in System Settings.")
+      }
+      if #available(macOS 27.3, *) {
+        steps
+      } else {
+        Text("Allow macWim in Accessibility or Device Control and Data Access. If it’s missing, click **+** and select **macWim**.")
+      }
+      if !state.access.granted {
+        Text(state.settings.enabled
+          ? "Shortcuts will start automatically when macOS reports access."
+          : "After approval, turn on Enable app and Space shortcuts below.")
+          .foregroundStyle(.secondary)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.vertical, 4)
+  }
+
+  private var steps: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      step(1, "In **System & App Protection Override**, click **+** at the bottom left, then **macWim.app**. If it’s listed already, click its **ⓘ**.")
+      if state.access.granted {
+        step(2, "Click **+** below the list to add another app, or review access for an app already listed.")
+      } else {
+        step(2, "Click **Choose Apps**, then the **second +** below **No Items**. Add an app you want to control.")
+      }
+      if !state.access.missing.isEmpty {
+        Text("**Waiting for access** · \(state.missingAppNames.joined(separator: ", "))")
+          .textSelection(.enabled)
+          .padding(.leading, 26)
+      }
+      step(3, "Once the app is listed and allowed, click **Done**. If macOS asks to **Remove** macWim, click **Cancel** and check the list.")
+      Text("Choose Apps limits access to the apps you add. Override System Protections gives control of your entire Mac.")
+        .font(.callout)
+        .foregroundStyle(.secondary)
+    }
+  }
+
+  private func step(_ number: Int, _ instruction: LocalizedStringKey) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      Image(systemName: "\(number).circle.fill")
+        .foregroundStyle(.tint)
+        .frame(width: 18)
+        .accessibilityLabel("Step \(number)")
+      Text(instruction)
+    }
   }
 }

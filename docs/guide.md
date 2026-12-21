@@ -4,7 +4,16 @@
 
 **A shortcut opens the wrong app.** Check the shortcut in Applications and in other launchers. Only one utility should own a combination. In a terminal, also check General → Terminal shortcut exceptions. The letter grid uses physical ANSI key positions, which can differ on other keyboard layouts.
 
-**Shortcuts are off and no permission prompt appears.** In macWim → General, click **Grant Access…**. On macOS 27.3, go to **Privacy & Security → System & App Protection Override**. Click **+** and select **macWim.app**. If it’s missing, select **Choose App…** and locate your installed copy. Approve access for the apps you want to control. On earlier versions, look for **Accessibility** or **Device Control and Data Access**. Return to macWim and check **Enable app and Space shortcuts**. macWim checks for approval for two minutes and again when you return.
+## Set up window control
+
+In macWim → **General**, click **Grant Access…**. On macOS 27.3 or later, the two **+** buttons have different jobs.
+
+1. **Add macWim.** In **Privacy & Security → System & App Protection Override**, click **+** at the bottom left. Select **macWim.app** under **Recently Requested**, or use **Choose App…** to locate your installed copy. If macWim is already listed, click its **ⓘ**.
+2. **Add the apps macWim can control.** Select **Choose Apps** if prompted. Click the **second +** under **No Items** or the existing list. Add one app you assigned a shortcut to. Start with just that app to test it. **Override System Protections** grants much broader control of your Mac and access to your data.
+3. **Check the list.** Make sure your target app appears and allow control for it. Click **Done** and confirm the grant if prompted. If macOS asks to **Remove** macWim, cancel. An empty list grants access to no apps.
+4. **Test a shortcut outside your terminal.** In General, check **Enable app and Space shortcuts**. macWim checks access for two minutes and when you return. Click **Check Again** to refresh. Repeat step 2 for additional apps. If you chose **Ask First**, approve the temporary request when prompted and retry the shortcut.
+
+On earlier versions of macOS, allow macWim in **Accessibility** or **Device Control and Data Access**. Builds made with an SDK older than 27.3 can only check general access.
 
 **The permission prompt repeats.** Quit extra instances and check which copy you launched. Remove the obsolete entry in Privacy & Security, add the current app, authorize it and reopen macWim. Ad hoc signatures change with rebuilt code. Avoid sharing the same settings directory between development and installed copies at the same time.
 

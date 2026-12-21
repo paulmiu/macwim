@@ -17,7 +17,7 @@ class Macwim < Formula
     <<~EOS
       Launch the app with this command.
         open "#{opt_prefix}/macWim.app"
-      Enable Accessibility in System Settings and turn on shortcuts in General.
+      Use Grant Access in General to set up window control, then enable shortcuts.
       Rebuilding the locally signed app may require renewed permission.
     EOS
   end
