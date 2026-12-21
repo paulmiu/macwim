@@ -91,7 +91,7 @@ final class MacWimState {
 
   static var permissionInstructions: String {
     if #available(macOS 27.3, *) {
-      return "In System & App Protection Override, click +, select macWim, then approve access to the apps you want to control."
+      return "In System & App Protection Override, choose + → macWim.app and approve access."
     }
     return "Allow macWim in Accessibility or Device Control and Data Access. If it’s missing, click + and select macWim."
   }

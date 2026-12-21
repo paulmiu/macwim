@@ -36,7 +36,8 @@ struct PreferencesView: View {
             get: { state.running }, set: { state.setEnabled($0) }))
         if !state.permissionGranted {
           LabeledContent {
-            Button("Open System Settings…") { state.requestPermission() }
+            Button("Grant Access…") { state.requestPermission() }
+              .help("Open the window control permission pane in System Settings.")
           } label: {
             Text("Window control access")
             Text(MacWimState.permissionInstructions)

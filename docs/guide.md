@@ -4,7 +4,7 @@
 
 **A shortcut opens the wrong app.** Check the shortcut in Applications and in other launchers. Only one utility should own a combination. In a terminal, also check General → Terminal shortcut exceptions. The letter grid uses physical ANSI key positions, which can differ on other keyboard layouts.
 
-**Shortcuts are off and no permission prompt appears.** In macWim → General, click **Open System Settings…**. On macOS 27.3, go to **Privacy & Security → System & App Protection Override**. Click **+** and select **macWim.app**. If it’s missing, select **Choose App…** and locate your installed copy. Approve access for the apps you want to control. On earlier versions, look for **Accessibility** or **Device Control and Data Access**. Return to macWim and check **Enable app and Space shortcuts**. macWim checks for approval for two minutes and again when you return.
+**Shortcuts are off and no permission prompt appears.** In macWim → General, click **Grant Access…**. On macOS 27.3, go to **Privacy & Security → System & App Protection Override**. Click **+** and select **macWim.app**. If it’s missing, select **Choose App…** and locate your installed copy. Approve access for the apps you want to control. On earlier versions, look for **Accessibility** or **Device Control and Data Access**. Return to macWim and check **Enable app and Space shortcuts**. macWim checks for approval for two minutes and again when you return.
 
 **The permission prompt repeats.** Quit extra instances and check which copy you launched. Remove the obsolete entry in Privacy & Security, add the current app, authorize it and reopen macWim. Ad hoc signatures change with rebuilt code. Avoid sharing the same settings directory between development and installed copies at the same time.
 
