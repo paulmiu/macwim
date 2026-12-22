@@ -1,7 +1,9 @@
 class Macwim < Formula
   desc "Switch between apps and macOS Spaces with custom keyboard shortcuts"
   homepage "https://github.com/paulmiu/macwim"
-  url "https://github.com/paulmiu/macwim.git", tag: "v1.0.0"
+  url "https://github.com/paulmiu/macwim.git",
+      tag:      "v1.1.0",
+      revision: "bccdaee9583af141a6ee670ecdd809ec7c2853d6"
   license "MIT"
 
   depends_on xcode: ["26.0", :build]
